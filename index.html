@@ -1,0 +1,1355 @@
+<!DOCTYPE html>
+
+<html lang="de">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>DMTube – Dein Dailymotion Player</title>
+<link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@300;400;500;600;700&family=DM+Mono:wght@400;500&display=swap" rel="stylesheet">
+<style>
+:root {
+  --bg: #0a0b0e;
+  --surface: #13151b;
+  --surface2: #1c1f28;
+  --surface3: #252936;
+  --border: #2c3040;
+  --border2: #363c52;
+  --accent: #ff4d6d;
+  --accent2: #ff2d55;
+  --blue: #3b82f6;
+  --green: #22c55e;
+  --yellow: #f59e0b;
+  --text: #e4e6ef;
+  --text2: #9ca3bf;
+  --text3: #5a6080;
+  --radius: 10px;
+  --shadow: 0 4px 24px rgba(0,0,0,0.4);
+}
+
+- { box-sizing: border-box; margin: 0; padding: 0; }
+  body { font-family: ‘DM Sans’, sans-serif; background: var(–bg); color: var(–text); min-height: 100vh; overflow-x: hidden; }
+
+/* ── TOPBAR ── */
+.topbar {
+height: 56px;
+background: var(–surface);
+border-bottom: 1px solid var(–border);
+display: flex;
+align-items: center;
+padding: 0 16px;
+gap: 12px;
+position: fixed;
+top: 0; left: 0; right: 0;
+z-index: 200;
+}
+
+.logo {
+font-family: ‘DM Mono’, monospace;
+font-size: 17px;
+font-weight: 500;
+color: var(–text);
+white-space: nowrap;
+letter-spacing: -0.5px;
+}
+.logo em { color: var(–accent); font-style: normal; }
+
+.topbar-search {
+flex: 1;
+max-width: 480px;
+display: flex;
+background: var(–bg);
+border: 1px solid var(–border2);
+border-radius: 24px;
+overflow: hidden;
+transition: border-color 0.2s;
+}
+.topbar-search:focus-within { border-color: var(–accent); }
+.topbar-search input {
+flex: 1; background: none; border: none; outline: none;
+padding: 9px 16px; color: var(–text); font-family: ‘DM Sans’, sans-serif; font-size: 14px;
+}
+.topbar-search input::placeholder { color: var(–text3); }
+.topbar-search button {
+background: none; border: none; padding: 0 14px; color: var(–text3); cursor: pointer; font-size: 15px;
+transition: color 0.15s;
+}
+.topbar-search button:hover { color: var(–accent); }
+
+.topbar-right { display: flex; gap: 8px; margin-left: auto; }
+
+.tbtn {
+display: flex; align-items: center; gap: 6px;
+padding: 7px 14px; border-radius: 8px;
+border: 1px solid var(–border2);
+background: var(–surface2);
+color: var(–text2); font-family: ‘DM Sans’, sans-serif; font-size: 13px;
+cursor: pointer; transition: all 0.15s; white-space: nowrap;
+}
+.tbtn:hover { border-color: var(–accent); color: var(–accent); }
+.tbtn.active { background: var(–accent); color: #fff; border-color: var(–accent); }
+.tbtn svg { width: 14px; height: 14px; flex-shrink: 0; }
+
+/* ── LAYOUT ── */
+.app { display: flex; padding-top: 56px; height: 100vh; }
+
+/* ── LEFT NAV ── */
+.leftnav {
+width: 220px;
+flex-shrink: 0;
+background: var(–surface);
+border-right: 1px solid var(–border);
+overflow-y: auto;
+display: flex;
+flex-direction: column;
+scrollbar-width: thin;
+scrollbar-color: var(–border) transparent;
+}
+
+.nav-section { padding: 12px 0 4px; }
+.nav-label {
+padding: 4px 16px 8px;
+font-size: 10px;
+font-weight: 600;
+color: var(–text3);
+text-transform: uppercase;
+letter-spacing: 0.1em;
+font-family: ‘DM Mono’, monospace;
+}
+
+.nav-item {
+display: flex; align-items: center; gap: 10px;
+padding: 9px 16px; cursor: pointer;
+transition: background 0.12s; border-radius: 0;
+font-size: 13px; font-weight: 500; color: var(–text2);
+border-left: 3px solid transparent;
+}
+.nav-item:hover { background: var(–surface2); color: var(–text); }
+.nav-item.active { background: var(–surface2); color: var(–accent); border-left-color: var(–accent); }
+.nav-item svg { width: 16px; height: 16px; flex-shrink: 0; opacity: 0.7; }
+.nav-item.active svg { opacity: 1; }
+
+.playlist-nav-item {
+display: flex; align-items: center; gap: 8px;
+padding: 7px 16px 7px 28px; cursor: pointer;
+font-size: 12px; color: var(–text3);
+transition: all 0.12s;
+border-left: 3px solid transparent;
+}
+.playlist-nav-item:hover { color: var(–text); background: var(–surface2); }
+.playlist-nav-item.active { color: var(–accent); border-left-color: var(–accent); background: var(–surface2); }
+
+.playlist-dot {
+width: 8px; height: 8px; border-radius: 2px; flex-shrink: 0;
+}
+
+.nav-count {
+margin-left: auto;
+font-family: ‘DM Mono’, monospace;
+font-size: 10px;
+background: var(–surface3);
+padding: 1px 5px;
+border-radius: 4px;
+color: var(–text3);
+}
+
+/* ── MAIN AREA ── */
+.main { flex: 1; overflow-y: auto; display: flex; flex-direction: column; }
+
+/* ── VIEWS ── */
+.view { display: none; }
+.view.active { display: flex; flex-direction: column; flex: 1; }
+
+/* ── PLAYER VIEW ── */
+.player-layout { display: flex; flex: 1; min-height: 0; }
+
+.player-col {
+flex: 1; overflow-y: auto; padding: 20px;
+scrollbar-width: thin; scrollbar-color: var(–border) transparent;
+}
+
+.player-box {
+background: #000;
+border-radius: var(–radius);
+overflow: hidden;
+position: relative;
+padding-top: 56.25%;
+margin-bottom: 16px;
+}
+.player-box iframe {
+position: absolute; inset: 0; width: 100%; height: 100%; border: none;
+}
+
+.player-placeholder {
+position: absolute; inset: 0;
+display: flex; flex-direction: column;
+align-items: center; justify-content: center;
+gap: 12px; color: var(–text3);
+background: var(–surface);
+}
+.player-placeholder .big-icon { font-size: 48px; }
+.player-placeholder p { font-size: 14px; }
+
+.video-meta { margin-bottom: 16px; }
+.video-meta h1 { font-size: 18px; font-weight: 700; line-height: 1.4; margin-bottom: 8px; }
+.video-info-row {
+display: flex; gap: 12px; align-items: center;
+font-size: 12px; color: var(–text2); flex-wrap: wrap;
+}
+.video-tag {
+padding: 2px 8px; border-radius: 4px; font-size: 11px;
+font-family: ‘DM Mono’, monospace; font-weight: 500;
+}
+
+.video-actions { display: flex; gap: 8px; margin-top: 12px; padding-top: 12px; border-top: 1px solid var(–border); flex-wrap: wrap; }
+.vbtn {
+display: flex; align-items: center; gap: 5px;
+padding: 7px 14px; border-radius: 8px;
+border: 1px solid var(–border2); background: var(–surface2);
+color: var(–text2); font-family: ‘DM Sans’, sans-serif; font-size: 12px;
+cursor: pointer; transition: all 0.15s; text-decoration: none;
+}
+.vbtn:hover { border-color: var(–accent); color: var(–accent); }
+.vbtn.primary { background: var(–accent); border-color: var(–accent); color: #fff; font-weight: 600; }
+.vbtn.primary:hover { background: var(–accent2); border-color: var(–accent2); }
+
+/* ── QUEUE PANEL ── */
+.queue-panel {
+width: 320px; flex-shrink: 0;
+border-left: 1px solid var(–border);
+display: flex; flex-direction: column;
+overflow: hidden;
+}
+
+.queue-header {
+padding: 14px 16px 10px;
+border-bottom: 1px solid var(–border);
+display: flex; align-items: center; justify-content: space-between;
+}
+.queue-title { font-size: 13px; font-weight: 600; }
+.queue-meta { font-size: 11px; color: var(–text3); font-family: ‘DM Mono’, monospace; }
+
+.queue-list { flex: 1; overflow-y: auto; scrollbar-width: thin; scrollbar-color: var(–border) transparent; }
+
+.queue-item {
+display: flex; gap: 8px; padding: 8px 12px;
+cursor: pointer; transition: background 0.12s;
+border-left: 3px solid transparent;
+}
+.queue-item:hover { background: var(–surface2); }
+.queue-item.active { background: var(–surface2); border-left-color: var(–accent); }
+
+.queue-num { font-family: ‘DM Mono’, monospace; font-size: 10px; color: var(–text3); min-width: 22px; padding-top: 3px; }
+.queue-item.active .queue-num { color: var(–accent); }
+
+.queue-thumb {
+width: 76px; height: 46px; border-radius: 6px;
+overflow: hidden; flex-shrink: 0; background: var(–surface3); position: relative;
+}
+.queue-thumb img { width: 100%; height: 100%; object-fit: cover; }
+.queue-thumb .playing-indicator {
+position: absolute; inset: 0;
+background: rgba(255,77,109,0.3);
+display: flex; align-items: center; justify-content: center;
+font-size: 16px;
+}
+
+.queue-info { flex: 1; min-width: 0; }
+.queue-item-title { font-size: 12px; font-weight: 500; line-height: 1.4;
+display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
+.queue-item-sub { font-size: 10px; color: var(–text3); margin-top: 2px; }
+
+/* ── HOME / BROWSE VIEW ── */
+.browse-content { padding: 24px; }
+
+.browse-hero {
+background: linear-gradient(135deg, var(–surface2) 0%, var(–surface3) 100%);
+border: 1px solid var(–border);
+border-radius: 16px;
+padding: 32px;
+margin-bottom: 32px;
+position: relative;
+overflow: hidden;
+}
+.browse-hero::before {
+content: ‘’;
+position: absolute; top: -40px; right: -40px;
+width: 200px; height: 200px;
+background: radial-gradient(circle, rgba(255,77,109,0.15) 0%, transparent 70%);
+pointer-events: none;
+}
+.hero-label { font-size: 11px; font-family: ‘DM Mono’, monospace; color: var(–accent); letter-spacing: 0.1em; text-transform: uppercase; margin-bottom: 10px; }
+.hero-title { font-size: 28px; font-weight: 700; margin-bottom: 8px; }
+.hero-sub { font-size: 14px; color: var(–text2); margin-bottom: 20px; max-width: 500px; line-height: 1.6; }
+.hero-actions { display: flex; gap: 10px; }
+
+/* ── PLAYLISTS GRID ── */
+.section-row { margin-bottom: 32px; }
+.section-head { display: flex; align-items: center; gap: 12px; margin-bottom: 16px; }
+.section-head h2 { font-size: 16px; font-weight: 700; }
+.section-head-count { font-size: 12px; color: var(–text3); font-family: ‘DM Mono’, monospace; }
+.section-head-action {
+margin-left: auto; font-size: 12px; color: var(–accent); cursor: pointer;
+background: none; border: none; font-family: ‘DM Sans’, sans-serif;
+}
+
+.playlists-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(200px, 1fr)); gap: 14px; }
+
+.playlist-card {
+background: var(–surface);
+border: 1px solid var(–border);
+border-radius: var(–radius);
+overflow: hidden;
+cursor: pointer;
+transition: transform 0.15s, border-color 0.15s;
+}
+.playlist-card:hover { transform: translateY(-2px); border-color: var(–border2); }
+
+.playlist-card-thumb {
+position: relative; padding-top: 56.25%;
+background: var(–surface2);
+overflow: hidden;
+}
+.playlist-card-thumb .stack-thumb {
+position: absolute; inset: 0;
+display: grid; grid-template-columns: 1fr 1fr; grid-template-rows: 1fr 1fr; gap: 2px;
+}
+.stack-thumb img { width: 100%; height: 100%; object-fit: cover; }
+.stack-thumb .placeholder { background: var(–surface3); display: flex; align-items: center; justify-content: center; font-size: 20px; }
+
+.playlist-card-count {
+position: absolute; bottom: 6px; right: 6px;
+background: rgba(0,0,0,0.8); color: #fff;
+font-size: 10px; font-family: ‘DM Mono’, monospace;
+padding: 2px 6px; border-radius: 4px;
+}
+.playlist-card-body { padding: 10px 12px; }
+.playlist-card-title { font-size: 13px; font-weight: 600; margin-bottom: 4px; }
+.playlist-card-meta { font-size: 11px; color: var(–text3); }
+
+/* ── VIDEO GRID ── */
+.videos-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(220px, 1fr)); gap: 14px; }
+
+.video-card {
+background: var(–surface);
+border: 1px solid var(–border);
+border-radius: var(–radius);
+overflow: hidden; cursor: pointer;
+transition: transform 0.15s, border-color 0.15s;
+}
+.video-card:hover { transform: translateY(-2px); border-color: var(–border2); }
+.video-card.playing { border-color: var(–accent); box-shadow: 0 0 0 1px var(–accent); }
+
+.video-card-thumb {
+position: relative; padding-top: 56.25%;
+background: var(–surface2); overflow: hidden;
+}
+.video-card-thumb img {
+position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover;
+transition: transform 0.3s;
+}
+.video-card:hover .video-card-thumb img { transform: scale(1.04); }
+.video-card-overlay {
+position: absolute; inset: 0;
+background: rgba(0,0,0,0.5);
+display: flex; align-items: center; justify-content: center;
+opacity: 0; transition: opacity 0.2s;
+}
+.video-card:hover .video-card-overlay { opacity: 1; }
+.play-circle {
+width: 44px; height: 44px; border-radius: 50%;
+background: var(–accent); display: flex; align-items: center; justify-content: center;
+font-size: 18px; color: #fff;
+}
+.video-card-body { padding: 10px 12px; }
+.video-card-title { font-size: 13px; font-weight: 500; line-height: 1.4; margin-bottom: 4px;
+display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
+.video-card-meta { font-size: 11px; color: var(–text3); display: flex; gap: 6px; }
+
+/* ── ADD VIDEO MODAL ── */
+.modal-overlay {
+display: none; position: fixed; inset: 0;
+background: rgba(0,0,0,0.7); z-index: 500;
+align-items: center; justify-content: center;
+backdrop-filter: blur(4px);
+}
+.modal-overlay.open { display: flex; }
+
+.modal {
+background: var(–surface);
+border: 1px solid var(–border2);
+border-radius: 16px;
+width: 100%; max-width: 520px;
+padding: 28px;
+box-shadow: var(–shadow);
+animation: fadeUp 0.2s ease;
+}
+
+@keyframes fadeUp {
+from { opacity: 0; transform: translateY(16px); }
+to { opacity: 1; transform: translateY(0); }
+}
+
+.modal h2 { font-size: 18px; font-weight: 700; margin-bottom: 20px; }
+
+.form-group { margin-bottom: 16px; }
+.form-label { display: block; font-size: 12px; font-weight: 600; color: var(–text2); margin-bottom: 6px; text-transform: uppercase; letter-spacing: 0.05em; }
+.form-input {
+width: 100%; background: var(–bg);
+border: 1px solid var(–border2); border-radius: 8px;
+padding: 10px 14px; color: var(–text);
+font-family: ‘DM Sans’, sans-serif; font-size: 14px; outline: none;
+transition: border-color 0.15s;
+}
+.form-input:focus { border-color: var(–accent); }
+.form-input::placeholder { color: var(–text3); }
+
+.form-row { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
+
+.form-hint { font-size: 11px; color: var(–text3); margin-top: 5px; }
+
+.modal-actions { display: flex; gap: 10px; margin-top: 24px; justify-content: flex-end; }
+.mbtn {
+padding: 9px 20px; border-radius: 8px; font-family: ‘DM Sans’, sans-serif;
+font-size: 14px; cursor: pointer; border: 1px solid var(–border2);
+background: var(–surface2); color: var(–text2); transition: all 0.15s;
+}
+.mbtn:hover { border-color: var(–border2); color: var(–text); }
+.mbtn.primary { background: var(–accent); border-color: var(–accent); color: #fff; font-weight: 600; }
+.mbtn.primary:hover { background: var(–accent2); }
+
+/* ── PLAYLIST MODAL ── */
+.color-picker { display: flex; gap: 8px; flex-wrap: wrap; }
+.color-swatch {
+width: 28px; height: 28px; border-radius: 6px; cursor: pointer;
+border: 2px solid transparent; transition: transform 0.15s, border-color 0.15s;
+}
+.color-swatch:hover { transform: scale(1.15); }
+.color-swatch.selected { border-color: var(–text); transform: scale(1.1); }
+
+/* ── SEARCH RESULTS ── */
+.search-filters { display: flex; gap: 8px; padding: 0 0 16px; flex-wrap: wrap; }
+.filter-chip {
+padding: 5px 12px; border-radius: 16px;
+border: 1px solid var(–border2); background: none;
+color: var(–text2); font-family: ‘DM Sans’, sans-serif; font-size: 12px;
+cursor: pointer; transition: all 0.15s;
+}
+.filter-chip:hover { border-color: var(–accent); color: var(–accent); }
+.filter-chip.active { background: var(–accent); border-color: var(–accent); color: #fff; }
+
+/* ── EMPTY STATES ── */
+.empty-state {
+display: flex; flex-direction: column; align-items: center; justify-content: center;
+padding: 60px 20px; color: var(–text3); text-align: center; gap: 12px;
+}
+.empty-icon { font-size: 40px; }
+.empty-state h3 { font-size: 16px; color: var(–text2); font-weight: 600; }
+.empty-state p { font-size: 13px; max-width: 300px; line-height: 1.6; }
+
+/* ── TOAST ── */
+.toast {
+position: fixed; bottom: 24px; left: 50%; transform: translateX(-50%) translateY(80px);
+background: var(–surface); border: 1px solid var(–border2);
+padding: 10px 18px; border-radius: 8px; font-size: 13px; color: var(–text);
+z-index: 1000; transition: transform 0.3s; white-space: nowrap;
+box-shadow: var(–shadow);
+}
+.toast.show { transform: translateX(-50%) translateY(0); }
+
+/* ── CONTEXT MENU ── */
+.ctx-menu {
+display: none; position: fixed; z-index: 300;
+background: var(–surface); border: 1px solid var(–border2);
+border-radius: 10px; padding: 6px; min-width: 180px;
+box-shadow: var(–shadow);
+}
+.ctx-menu.open { display: block; }
+.ctx-item {
+display: flex; align-items: center; gap: 8px;
+padding: 8px 12px; border-radius: 6px; cursor: pointer;
+font-size: 13px; color: var(–text2); transition: background 0.1s;
+}
+.ctx-item:hover { background: var(–surface2); color: var(–text); }
+.ctx-item.danger { color: #ff5555; }
+.ctx-item.danger:hover { background: rgba(255,85,85,0.1); }
+.ctx-sep { height: 1px; background: var(–border); margin: 4px 0; }
+
+/* ── SCROLLBARS ── */
+::-webkit-scrollbar { width: 5px; }
+::-webkit-scrollbar-track { background: transparent; }
+::-webkit-scrollbar-thumb { background: var(–border2); border-radius: 3px; }
+
+/* ── RESPONSIVE ── */
+@media (max-width: 1000px) {
+.queue-panel { display: none; }
+}
+@media (max-width: 700px) {
+.leftnav { display: none; }
+.logo { font-size: 14px; }
+}
+</style>
+
+</head>
+<body>
+
+<!-- TOPBAR -->
+
+<header class="topbar">
+  <div class="logo">DM<em>tube</em></div>
+  <div class="topbar-search">
+    <input type="text" id="globalSearch" placeholder="Videos & Playlists suchen..." oninput="handleSearch()">
+    <button onclick="handleSearch()">⌕</button>
+  </div>
+  <div class="topbar-right">
+    <button class="tbtn" onclick="openModal('addVideoModal')">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><line x1="12" y1="5" x2="12" y2="19"/><line x1="5" y1="12" x2="19" y2="12"/></svg>
+      Video hinzufügen
+    </button>
+    <button class="tbtn" onclick="openModal('createPlaylistModal')">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="3" width="7" height="7"/><rect x="14" y="3" width="7" height="7"/><rect x="3" y="14" width="7" height="7"/><rect x="14" y="14" width="7" height="7"/></svg>
+      Playlist
+    </button>
+  </div>
+</header>
+
+<!-- APP -->
+
+<div class="app">
+
+  <!-- LEFT NAV -->
+
+  <nav class="leftnav" id="leftnav">
+    <div class="nav-section">
+      <div class="nav-label">Navigation</div>
+      <div class="nav-item active" onclick="showView('home')" id="nav-home">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M3 9l9-7 9 7v11a2 2 0 01-2 2H5a2 2 0 01-2-2z"/></svg>
+        Startseite
+      </div>
+      <div class="nav-item" onclick="showView('browse')" id="nav-browse">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="11" cy="11" r="8"/><line x1="21" y1="21" x2="16.65" y2="16.65"/></svg>
+        Alle Videos
+      </div>
+    </div>
+    <div class="nav-section">
+      <div class="nav-label">Playlists</div>
+      <div id="navPlaylists"></div>
+      <div class="nav-item" onclick="openModal('createPlaylistModal')" style="color:var(--text3); font-size:12px;">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><line x1="12" y1="5" x2="12" y2="19"/><line x1="5" y1="12" x2="19" y2="12"/></svg>
+        Neue Playlist
+      </div>
+    </div>
+  </nav>
+
+  <!-- MAIN -->
+
+  <main class="main">
+
+```
+<!-- HOME VIEW -->
+<div class="view active" id="view-home">
+  <div class="browse-content">
+    <div class="browse-hero">
+      <div class="hero-label">DMtube — Dein Dailymotion Player</div>
+      <h1 class="hero-title">Alle deine Serien.<br>Sortiert. Überall.</h1>
+      <p class="hero-sub">Füge Dailymotion-Videos hinzu, organisiere sie in Playlists und schau sie wie auf YouTube — ohne Werbung, ohne Chaos.</p>
+      <div class="hero-actions">
+        <button class="tbtn active" onclick="openModal('addVideoModal')">＋ Erstes Video hinzufügen</button>
+        <button class="tbtn" onclick="openModal('createPlaylistModal')">Playlist erstellen</button>
+      </div>
+    </div>
+    <div id="homeContent"></div>
+  </div>
+</div>
+
+<!-- PLAYER VIEW -->
+<div class="view" id="view-player">
+  <div class="player-layout">
+    <div class="player-col">
+      <div class="player-box" id="playerBox">
+        <div class="player-placeholder" id="playerPlaceholder">
+          <div class="big-icon">▶</div>
+          <p>Wähle ein Video aus</p>
+        </div>
+        <iframe id="playerIframe" src="" style="display:none" allowfullscreen allow="autoplay"></iframe>
+      </div>
+      <div class="video-meta" id="videoMeta" style="display:none">
+        <div class="video-info-row" style="margin-bottom:8px">
+          <span class="video-tag" id="videoPlaylistTag"></span>
+          <span id="videoEpInfo" style="font-size:12px;color:var(--text3)"></span>
+        </div>
+        <h1 id="videoTitle">–</h1>
+        <div class="video-info-row">
+          <span id="videoDmId" style="font-family:'DM Mono',monospace;font-size:11px"></span>
+        </div>
+        <div class="video-actions">
+          <button class="vbtn primary" onclick="playRelative(1)">▶ Nächste</button>
+          <button class="vbtn" onclick="playRelative(-1)">◀ Zurück</button>
+          <a class="vbtn" id="dmDirectLink" href="#" target="_blank">↗ Dailymotion</a>
+          <button class="vbtn" onclick="addCurrentToPlaylist()">＋ Zu Playlist</button>
+        </div>
+      </div>
+    </div>
+    <div class="queue-panel">
+      <div class="queue-header">
+        <div class="queue-title" id="queueTitle">Warteschlange</div>
+        <div class="queue-meta" id="queueMeta"></div>
+      </div>
+      <div class="queue-list" id="queueList"></div>
+    </div>
+  </div>
+</div>
+
+<!-- BROWSE VIEW -->
+<div class="view" id="view-browse">
+  <div class="browse-content">
+    <div class="section-row">
+      <div class="section-head">
+        <h2 id="browseTitle">Alle Videos</h2>
+        <span class="section-head-count" id="browseCount"></span>
+        <div style="margin-left:auto;display:flex;gap:8px">
+          <select style="background:var(--surface2);border:1px solid var(--border2);border-radius:8px;padding:6px 10px;color:var(--text);font-family:'DM Sans',sans-serif;font-size:12px;outline:none;cursor:pointer" onchange="setBrowseSort(this.value)" id="browseSort">
+            <option value="added">Hinzugefügt ↓</option>
+            <option value="ep-asc">Episode ↑</option>
+            <option value="title">Titel A–Z</option>
+            <option value="playlist">Playlist</option>
+          </select>
+        </div>
+      </div>
+      <div class="search-filters" id="browseFilters"></div>
+      <div class="videos-grid" id="browseGrid"></div>
+      <div class="empty-state" id="browseEmpty" style="display:none">
+        <div class="empty-icon">🎬</div>
+        <h3>Keine Videos</h3>
+        <p>Füge dein erstes Dailymotion-Video hinzu.</p>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- PLAYLIST DETAIL VIEW -->
+<div class="view" id="view-playlist">
+  <div class="browse-content">
+    <div style="display:flex;align-items:flex-start;gap:20px;margin-bottom:28px;flex-wrap:wrap">
+      <div id="playlistCoverLarge" style="width:160px;height:100px;border-radius:12px;flex-shrink:0;display:flex;align-items:center;justify-content:center;font-size:40px"></div>
+      <div style="flex:1;min-width:200px">
+        <div style="font-size:11px;color:var(--text3);margin-bottom:6px;font-family:'DM Mono',monospace">PLAYLIST</div>
+        <h1 id="playlistDetailTitle" style="font-size:26px;font-weight:700;margin-bottom:8px"></h1>
+        <div id="playlistDetailMeta" style="font-size:13px;color:var(--text2);margin-bottom:16px"></div>
+        <div style="display:flex;gap:8px;flex-wrap:wrap">
+          <button class="vbtn primary" onclick="playPlaylistFromStart()">▶ Abspielen</button>
+          <button class="vbtn" onclick="shufflePlaylist()">⇌ Zufällig</button>
+          <button class="vbtn" onclick="openEditPlaylist()">✎ Bearbeiten</button>
+          <button class="vbtn" style="color:var(--accent)" onclick="deleteCurrentPlaylist()">🗑 Löschen</button>
+        </div>
+      </div>
+    </div>
+    <div class="videos-grid" id="playlistGrid"></div>
+    <div class="empty-state" id="playlistEmpty" style="display:none">
+      <div class="empty-icon">📭</div>
+      <h3>Playlist ist leer</h3>
+      <p>Füge Videos über „Video hinzufügen" hinzu.</p>
+    </div>
+  </div>
+</div>
+
+<!-- SEARCH VIEW -->
+<div class="view" id="view-search">
+  <div class="browse-content">
+    <div class="section-head">
+      <h2 id="searchResultTitle">Suchergebnisse</h2>
+      <span class="section-head-count" id="searchCount"></span>
+    </div>
+    <div class="videos-grid" id="searchGrid"></div>
+    <div class="empty-state" id="searchEmpty" style="display:none">
+      <div class="empty-icon">🔍</div>
+      <h3>Nichts gefunden</h3>
+      <p>Versuche einen anderen Suchbegriff.</p>
+    </div>
+  </div>
+</div>
+```
+
+  </main>
+</div>
+
+<!-- ── ADD VIDEO MODAL ── -->
+
+<div class="modal-overlay" id="addVideoModal" onclick="closeModalOutside(event,'addVideoModal')">
+  <div class="modal">
+    <h2>Video hinzufügen</h2>
+    <div class="form-group">
+      <label class="form-label">Dailymotion URL oder Video-ID *</label>
+      <input class="form-input" id="addVideoUrl" placeholder="https://www.dailymotion.com/video/x8e4wxu oder x8e4wxu" oninput="parseVideoUrl()">
+      <div class="form-hint" id="urlParseHint">Füge eine Dailymotion-URL ein – die ID wird automatisch erkannt.</div>
+    </div>
+    <div class="form-group">
+      <label class="form-label">Titel *</label>
+      <input class="form-input" id="addVideoTitle" placeholder="z.B. Der Planet des Feuervogels (1)">
+    </div>
+    <div class="form-row">
+      <div class="form-group">
+        <label class="form-label">Playlist</label>
+        <select class="form-input" id="addVideoPlaylist">
+          <option value="">— Keine Playlist —</option>
+        </select>
+      </div>
+      <div class="form-group">
+        <label class="form-label">Episode #</label>
+        <input class="form-input" type="number" id="addVideoEp" placeholder="1" min="1">
+      </div>
+    </div>
+    <div class="form-group">
+      <label class="form-label">Beschreibung / Planet</label>
+      <input class="form-input" id="addVideoDesc" placeholder="z.B. Planet B 311">
+    </div>
+    <div class="modal-actions">
+      <button class="mbtn" onclick="closeModal('addVideoModal')">Abbrechen</button>
+      <button class="mbtn primary" onclick="saveVideo()">Hinzufügen</button>
+    </div>
+  </div>
+</div>
+
+<!-- ── CREATE PLAYLIST MODAL ── -->
+
+<div class="modal-overlay" id="createPlaylistModal" onclick="closeModalOutside(event,'createPlaylistModal')">
+  <div class="modal">
+    <h2 id="playlistModalTitle">Playlist erstellen</h2>
+    <div class="form-group">
+      <label class="form-label">Name *</label>
+      <input class="form-input" id="plName" placeholder="z.B. Der kleine Prinz – Staffel 1">
+    </div>
+    <div class="form-group">
+      <label class="form-label">Beschreibung</label>
+      <input class="form-input" id="plDesc" placeholder="Optional">
+    </div>
+    <div class="form-group">
+      <label class="form-label">Farbe</label>
+      <div class="color-picker" id="colorPicker"></div>
+    </div>
+    <div class="form-group">
+      <label class="form-label">Emoji Icon</label>
+      <input class="form-input" id="plEmoji" placeholder="🌟" maxlength="2" style="font-size:20px;max-width:80px">
+    </div>
+    <div class="modal-actions">
+      <button class="mbtn" onclick="closeModal('createPlaylistModal')">Abbrechen</button>
+      <button class="mbtn primary" id="plSaveBtn" onclick="savePlaylist()">Erstellen</button>
+    </div>
+  </div>
+</div>
+
+<!-- ── ADD TO PLAYLIST MODAL ── -->
+
+<div class="modal-overlay" id="addToPlaylistModal" onclick="closeModalOutside(event,'addToPlaylistModal')">
+  <div class="modal">
+    <h2>Zu Playlist hinzufügen</h2>
+    <div id="addToPlaylistList" style="display:flex;flex-direction:column;gap:6px;max-height:300px;overflow-y:auto"></div>
+    <div class="modal-actions">
+      <button class="mbtn" onclick="closeModal('addToPlaylistModal')">Fertig</button>
+    </div>
+  </div>
+</div>
+
+<!-- CONTEXT MENU -->
+
+<div class="ctx-menu" id="ctxMenu">
+  <div class="ctx-item" onclick="ctxAction('play')">▶ Abspielen</div>
+  <div class="ctx-item" onclick="ctxAction('addToPlaylist')">＋ Zu Playlist</div>
+  <div class="ctx-sep"></div>
+  <div class="ctx-item" onclick="ctxAction('openDM')">↗ Auf Dailymotion öffnen</div>
+  <div class="ctx-sep"></div>
+  <div class="ctx-item danger" onclick="ctxAction('delete')">🗑 Löschen</div>
+</div>
+
+<!-- TOAST -->
+
+<div class="toast" id="toast"></div>
+
+<script>
+// ══════════════════════════════════════════
+// STATE
+// ══════════════════════════════════════════
+const PALETTE = ['#ff4d6d','#3b82f6','#22c55e','#f59e0b','#a855f7','#06b6d4','#f97316','#ec4899','#84cc16','#6366f1'];
+let state = { playlists: [], videos: [], currentView: 'home', currentVideoId: null, currentPlaylistId: null, browseFilter: 'all', browseSort: 'added', editingPlaylistId: null, ctxVideoId: null, addToPlaylistVideoId: null };
+
+function save() { try { localStorage.setItem('dmtube', JSON.stringify(state)); } catch(e){} }
+function load() {
+  try {
+    const d = localStorage.getItem('dmtube');
+    if (d) state = { ...state, ...JSON.parse(d) };
+  } catch(e){}
+}
+
+// ══════════════════════════════════════════
+// UTILS
+// ══════════════════════════════════════════
+function uid() { return Date.now().toString(36) + Math.random().toString(36).slice(2,6); }
+
+function thumb(id) { return `https://www.dailymotion.com/thumbnail/video/${id}`; }
+function embedUrl(id) { return `https://www.dailymotion.com/embed/video/${id}?autoplay=1&quality=720`; }
+function dmUrl(id) { return `https://www.dailymotion.com/video/${id}`; }
+
+function parseId(raw) {
+  raw = (raw || '').trim();
+  // Handle full URL
+  const m = raw.match(/dailymotion\.com\/video\/([a-z0-9]+)/i);
+  if (m) return m[1];
+  // Handle embed URL
+  const m2 = raw.match(/dailymotion\.com\/embed\/video\/([a-z0-9]+)/i);
+  if (m2) return m2[1];
+  // Raw ID (alphanumeric, ~7 chars)
+  if (/^[a-z0-9]{5,12}$/i.test(raw)) return raw.toLowerCase();
+  return null;
+}
+
+function getPlaylist(id) { return state.playlists.find(p => p.id === id); }
+function getVideo(id) { return state.videos.find(v => v.id === id); }
+
+function playlistVideos(pid) {
+  return state.videos.filter(v => v.playlistId === pid).sort((a,b) => (a.ep||999)-(b.ep||999) || a.addedAt - b.addedAt);
+}
+
+function allVideos() {
+  let vids = [...state.videos];
+  if (state.browseSort === 'added') vids.sort((a,b) => b.addedAt - a.addedAt);
+  if (state.browseSort === 'ep-asc') vids.sort((a,b) => (a.ep||999)-(b.ep||999));
+  if (state.browseSort === 'title') vids.sort((a,b) => a.title.localeCompare(b.title,'de'));
+  if (state.browseSort === 'playlist') vids.sort((a,b) => (a.playlistId||'').localeCompare(b.playlistId||''));
+  return vids;
+}
+
+function showToast(msg) {
+  const t = document.getElementById('toast');
+  t.textContent = msg;
+  t.classList.add('show');
+  setTimeout(() => t.classList.remove('show'), 2500);
+}
+
+// ══════════════════════════════════════════
+// VIEWS
+// ══════════════════════════════════════════
+function showView(name, extra) {
+  document.querySelectorAll('.view').forEach(v => v.classList.remove('active'));
+  document.querySelectorAll('.nav-item').forEach(n => n.classList.remove('active'));
+
+  document.getElementById('view-'+name).classList.add('active');
+  const nav = document.getElementById('nav-'+name);
+  if (nav) nav.classList.add('active');
+
+  state.currentView = name;
+
+  if (name === 'home') renderHome();
+  if (name === 'browse') renderBrowse();
+  if (name === 'playlist' && extra) { state.currentPlaylistId = extra; renderPlaylistDetail(); }
+  if (name === 'player') renderQueue();
+}
+
+// ══════════════════════════════════════════
+// HOME
+// ══════════════════════════════════════════
+function renderHome() {
+  const el = document.getElementById('homeContent');
+  if (state.playlists.length === 0 && state.videos.length === 0) {
+    el.innerHTML = '';
+    return;
+  }
+
+  let html = '';
+
+  // Playlists section
+  if (state.playlists.length > 0) {
+    html += `<div class="section-row">
+      <div class="section-head">
+        <h2>Deine Playlists</h2>
+        <span class="section-head-count">${state.playlists.length}</span>
+      </div>
+      <div class="playlists-grid">${state.playlists.map(renderPlaylistCard).join('')}</div>
+    </div>`;
+  }
+
+  // Recent videos
+  const recent = [...state.videos].sort((a,b) => b.addedAt - a.addedAt).slice(0, 12);
+  if (recent.length > 0) {
+    html += `<div class="section-row">
+      <div class="section-head">
+        <h2>Zuletzt hinzugefügt</h2>
+        <span class="section-head-count">${state.videos.length} gesamt</span>
+        <button class="section-head-action" onclick="showView('browse')">Alle anzeigen →</button>
+      </div>
+      <div class="videos-grid">${recent.map(v => renderVideoCard(v)).join('')}</div>
+    </div>`;
+  }
+
+  el.innerHTML = html;
+}
+
+function renderPlaylistCard(pl) {
+  const vids = playlistVideos(pl.id);
+  const thumbs = vids.slice(0,4);
+  const stackHtml = thumbs.length > 0
+    ? thumbs.map(v => `<img src="${thumb(v.dmId)}" onerror="this.style.display='none'" alt="">`).join('')
+    : '<div class="placeholder">🎬</div>';
+  return `<div class="playlist-card" onclick="showView('playlist','${pl.id}')" oncontextmenu="return false">
+    <div class="playlist-card-thumb">
+      <div class="stack-thumb">${stackHtml}</div>
+      <div class="playlist-card-count">${vids.length} Videos</div>
+    </div>
+    <div class="playlist-card-body">
+      <div class="playlist-card-title">${pl.emoji||'🎬'} ${escHtml(pl.name)}</div>
+      <div class="playlist-card-meta">${escHtml(pl.desc||'Keine Beschreibung')}</div>
+    </div>
+  </div>`;
+}
+
+function renderVideoCard(v, highlight) {
+  const pl = v.playlistId ? getPlaylist(v.playlistId) : null;
+  const isPlaying = state.currentVideoId === v.id;
+  return `<div class="video-card ${isPlaying?'playing':''}" onclick="playVideo('${v.id}')" oncontextmenu="openCtx(event,'${v.id}')">
+    <div class="video-card-thumb">
+      <img src="${thumb(v.dmId)}" alt="${escHtml(v.title)}" onerror="this.src='https://placehold.co/320x180/1c1f28/5a6080?text=${encodeURIComponent(v.title.slice(0,12))}'">
+      <div class="video-card-overlay"><div class="play-circle">▶</div></div>
+    </div>
+    <div class="video-card-body">
+      <div class="video-card-title">${highlight ? boldMatch(escHtml(v.title), highlight) : escHtml(v.title)}</div>
+      <div class="video-card-meta">
+        ${pl ? `<span style="color:${pl.color}">${pl.emoji||''} ${escHtml(pl.name)}</span><span>·</span>` : ''}
+        ${v.ep ? `<span>E${v.ep}</span>` : ''}
+        <span style="font-family:'DM Mono',monospace;font-size:10px;color:var(--text3)">${v.dmId}</span>
+      </div>
+    </div>
+  </div>`;
+}
+
+function boldMatch(str, q) {
+  if (!q) return str;
+  const re = new RegExp(`(${q.replace(/[.*+?^${}()|[\]\\]/g,'\\$&')})`, 'gi');
+  return str.replace(re, '<strong style="color:var(--accent)">$1</strong>');
+}
+
+function escHtml(s) {
+  return (s||'').replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;');
+}
+
+// ══════════════════════════════════════════
+// BROWSE
+// ══════════════════════════════════════════
+function renderBrowse() {
+  const vids = state.browseFilter === 'all'
+    ? allVideos()
+    : allVideos().filter(v => v.playlistId === state.browseFilter);
+
+  const grid = document.getElementById('browseGrid');
+  const empty = document.getElementById('browseEmpty');
+  const count = document.getElementById('browseCount');
+  const title = document.getElementById('browseTitle');
+
+  if (state.browseFilter !== 'all') {
+    const pl = getPlaylist(state.browseFilter);
+    title.textContent = pl ? `${pl.emoji||''} ${pl.name}` : 'Playlist';
+  } else {
+    title.textContent = 'Alle Videos';
+  }
+
+  count.textContent = `${vids.length} Videos`;
+
+  if (vids.length === 0) { grid.innerHTML = ''; empty.style.display = 'flex'; }
+  else { empty.style.display = 'none'; grid.innerHTML = vids.map(v => renderVideoCard(v)).join(''); }
+
+  // Filter chips
+  const filters = document.getElementById('browseFilters');
+  filters.innerHTML = `<button class="filter-chip ${state.browseFilter==='all'?'active':''}" onclick="setBrowseFilter('all')">Alle</button>` +
+    state.playlists.map(pl => `<button class="filter-chip ${state.browseFilter===pl.id?'active':''}" onclick="setBrowseFilter('${pl.id}')">${pl.emoji||''} ${escHtml(pl.name)}</button>`).join('');
+}
+
+function setBrowseFilter(id) {
+  state.browseFilter = id;
+  renderBrowse();
+}
+
+function setBrowseSort(val) {
+  state.browseSort = val;
+  renderBrowse();
+}
+
+// ══════════════════════════════════════════
+// PLAYLIST DETAIL
+// ══════════════════════════════════════════
+function renderPlaylistDetail() {
+  const pl = getPlaylist(state.currentPlaylistId);
+  if (!pl) return;
+
+  const vids = playlistVideos(state.currentPlaylistId);
+  const cover = document.getElementById('playlistCoverLarge');
+  cover.style.background = pl.color || 'var(--surface3)';
+  cover.textContent = pl.emoji || '🎬';
+
+  document.getElementById('playlistDetailTitle').textContent = pl.name;
+  document.getElementById('playlistDetailMeta').textContent = `${vids.length} Videos${pl.desc ? ' · ' + pl.desc : ''}`;
+
+  const grid = document.getElementById('playlistGrid');
+  const empty = document.getElementById('playlistEmpty');
+
+  if (vids.length === 0) { grid.innerHTML = ''; empty.style.display = 'flex'; }
+  else { empty.style.display = 'none'; grid.innerHTML = vids.map(v => renderVideoCard(v)).join(''); }
+
+  // Update nav
+  document.querySelectorAll('.playlist-nav-item').forEach(n => {
+    n.classList.toggle('active', n.dataset.id === state.currentPlaylistId);
+  });
+}
+
+function playPlaylistFromStart() {
+  const vids = playlistVideos(state.currentPlaylistId);
+  if (vids.length) playVideo(vids[0].id);
+}
+
+function shufflePlaylist() {
+  const vids = playlistVideos(state.currentPlaylistId);
+  if (vids.length) playVideo(vids[Math.floor(Math.random()*vids.length)].id);
+}
+
+function deleteCurrentPlaylist() {
+  if (!confirm('Playlist wirklich löschen? Die Videos bleiben erhalten.')) return;
+  state.playlists = state.playlists.filter(p => p.id !== state.currentPlaylistId);
+  state.videos.forEach(v => { if (v.playlistId === state.currentPlaylistId) v.playlistId = null; });
+  save(); renderNav(); showView('home');
+  showToast('Playlist gelöscht');
+}
+
+function openEditPlaylist() {
+  const pl = getPlaylist(state.currentPlaylistId);
+  if (!pl) return;
+  state.editingPlaylistId = pl.id;
+  document.getElementById('plName').value = pl.name;
+  document.getElementById('plDesc').value = pl.desc || '';
+  document.getElementById('plEmoji').value = pl.emoji || '';
+  document.getElementById('playlistModalTitle').textContent = 'Playlist bearbeiten';
+  document.getElementById('plSaveBtn').textContent = 'Speichern';
+  renderColorPicker(pl.color);
+  openModal('createPlaylistModal');
+}
+
+// ══════════════════════════════════════════
+// PLAYER
+// ══════════════════════════════════════════
+function playVideo(vid) {
+  const v = getVideo(vid);
+  if (!v) return;
+  state.currentVideoId = vid;
+
+  const iframe = document.getElementById('playerIframe');
+  const placeholder = document.getElementById('playerPlaceholder');
+  iframe.src = embedUrl(v.dmId);
+  iframe.style.display = 'block';
+  placeholder.style.display = 'none';
+
+  // Meta
+  const pl = v.playlistId ? getPlaylist(v.playlistId) : null;
+  document.getElementById('videoMeta').style.display = 'block';
+  document.getElementById('videoTitle').textContent = v.title;
+  document.getElementById('videoDmId').textContent = v.dmId;
+  document.getElementById('dmDirectLink').href = dmUrl(v.dmId);
+
+  const tag = document.getElementById('videoPlaylistTag');
+  if (pl) { tag.textContent = `${pl.emoji||''} ${pl.name}`; tag.style.background = pl.color || 'var(--surface3)'; tag.style.color = '#fff'; }
+  else { tag.textContent = 'Kein Playlist'; tag.style.background = 'var(--surface3)'; tag.style.color = 'var(--text2)'; }
+
+  const epInfo = document.getElementById('videoEpInfo');
+  epInfo.textContent = v.ep ? `Episode ${v.ep}` : (v.desc || '');
+
+  renderQueue();
+  showView('player');
+  save();
+}
+
+function renderQueue() {
+  const v = getVideo(state.currentVideoId);
+  const pl = v?.playlistId ? getPlaylist(v.playlistId) : null;
+  const queueVids = pl ? playlistVideos(pl.id) : (v ? [v] : []);
+
+  document.getElementById('queueTitle').textContent = pl ? `${pl.emoji||''} ${pl.name}` : 'Warteschlange';
+  document.getElementById('queueMeta').textContent = `${queueVids.length} Videos`;
+
+  document.getElementById('queueList').innerHTML = queueVids.map((qv, i) => {
+    const isActive = qv.id === state.currentVideoId;
+    return `<div class="queue-item ${isActive?'active':''}" onclick="playVideo('${qv.id}')">
+      <div class="queue-num">${String(i+1).padStart(2,'0')}</div>
+      <div class="queue-thumb">
+        <img src="${thumb(qv.dmId)}" onerror="this.style.display='none'" alt="">
+        ${isActive ? '<div class="playing-indicator">▶</div>' : ''}
+      </div>
+      <div class="queue-info">
+        <div class="queue-item-title">${escHtml(qv.title)}</div>
+        <div class="queue-item-sub">${qv.ep?'E'+qv.ep+' · ':''}${escHtml(qv.desc||qv.dmId)}</div>
+      </div>
+    </div>`;
+  }).join('');
+
+  // Scroll active into view
+  setTimeout(() => {
+    const a = document.querySelector('.queue-item.active');
+    if (a) a.scrollIntoView({ block: 'nearest' });
+  }, 50);
+}
+
+function playRelative(delta) {
+  const v = getVideo(state.currentVideoId);
+  if (!v) return;
+  const pl = v.playlistId ? getPlaylist(v.playlistId) : null;
+  const list = pl ? playlistVideos(pl.id) : allVideos();
+  const idx = list.findIndex(x => x.id === state.currentVideoId);
+  const next = list[idx + delta];
+  if (next) playVideo(next.id);
+  else showToast(delta > 0 ? 'Letzte Folge erreicht' : 'Erste Folge');
+}
+
+// ══════════════════════════════════════════
+// SEARCH
+// ══════════════════════════════════════════
+function handleSearch() {
+  const q = document.getElementById('globalSearch').value.trim().toLowerCase();
+  if (!q) { if (state.currentView === 'search') showView('home'); return; }
+
+  const results = state.videos.filter(v =>
+    v.title.toLowerCase().includes(q) ||
+    (v.desc||'').toLowerCase().includes(q) ||
+    v.dmId.toLowerCase().includes(q)
+  );
+
+  showView('search');
+  document.getElementById('searchResultTitle').textContent = `„${q}"`;
+  document.getElementById('searchCount').textContent = `${results.length} Treffer`;
+
+  const grid = document.getElementById('searchGrid');
+  const empty = document.getElementById('searchEmpty');
+
+  if (results.length === 0) { grid.innerHTML = ''; empty.style.display = 'flex'; }
+  else { empty.style.display = 'none'; grid.innerHTML = results.map(v => renderVideoCard(v, q)).join(''); }
+}
+
+// ══════════════════════════════════════════
+// MODALS
+// ══════════════════════════════════════════
+function openModal(id) {
+  if (id === 'addVideoModal') populatePlaylistDropdown();
+  if (id === 'createPlaylistModal' && !state.editingPlaylistId) {
+    document.getElementById('plName').value = '';
+    document.getElementById('plDesc').value = '';
+    document.getElementById('plEmoji').value = '🎬';
+    document.getElementById('playlistModalTitle').textContent = 'Playlist erstellen';
+    document.getElementById('plSaveBtn').textContent = 'Erstellen';
+    renderColorPicker(null);
+  }
+  document.getElementById(id).classList.add('open');
+}
+
+function closeModal(id) {
+  document.getElementById(id).classList.remove('open');
+  if (id === 'createPlaylistModal') state.editingPlaylistId = null;
+}
+
+function closeModalOutside(e, id) {
+  if (e.target.id === id) closeModal(id);
+}
+
+function populatePlaylistDropdown() {
+  const sel = document.getElementById('addVideoPlaylist');
+  sel.innerHTML = '<option value="">— Keine Playlist —</option>' +
+    state.playlists.map(p => `<option value="${p.id}">${p.emoji||''} ${p.name}</option>`).join('');
+  if (state.currentPlaylistId) sel.value = state.currentPlaylistId;
+}
+
+function parseVideoUrl() {
+  const raw = document.getElementById('addVideoUrl').value;
+  const id = parseId(raw);
+  const hint = document.getElementById('urlParseHint');
+  if (id) { hint.textContent = `✓ ID erkannt: ${id}`; hint.style.color = 'var(--green)'; }
+  else if (raw.length > 3) { hint.textContent = '✗ Ungültige URL oder ID'; hint.style.color = 'var(--accent)'; }
+  else { hint.textContent = 'Füge eine Dailymotion-URL ein – die ID wird automatisch erkannt.'; hint.style.color = 'var(--text3)'; }
+}
+
+function saveVideo() {
+  const raw = document.getElementById('addVideoUrl').value;
+  const id = parseId(raw);
+  const title = document.getElementById('addVideoTitle').value.trim();
+  if (!id) { showToast('⚠ Ungültige Video-ID oder URL'); return; }
+  if (!title) { showToast('⚠ Titel eingeben'); return; }
+
+  const video = {
+    id: uid(), dmId: id, title,
+    playlistId: document.getElementById('addVideoPlaylist').value || null,
+    ep: parseInt(document.getElementById('addVideoEp').value) || null,
+    desc: document.getElementById('addVideoDesc').value.trim(),
+    addedAt: Date.now()
+  };
+
+  state.videos.push(video);
+  save();
+
+  // Reset form
+  ['addVideoUrl','addVideoTitle','addVideoDesc','addVideoEp'].forEach(f => document.getElementById(f).value = '');
+  document.getElementById('urlParseHint').textContent = 'Füge eine Dailymotion-URL ein.';
+  document.getElementById('urlParseHint').style.color = 'var(--text3)';
+
+  closeModal('addVideoModal');
+  showToast(`✓ „${title}" hinzugefügt`);
+  renderAll();
+}
+
+// ══════════════════════════════════════════
+// PLAYLIST CRUD
+// ══════════════════════════════════════════
+let selectedColor = PALETTE[0];
+
+function renderColorPicker(current) {
+  selectedColor = current || PALETTE[0];
+  document.getElementById('colorPicker').innerHTML = PALETTE.map(c =>
+    `<div class="color-swatch ${c===selectedColor?'selected':''}" style="background:${c}" onclick="selectColor('${c}')"></div>`
+  ).join('');
+}
+
+function selectColor(c) {
+  selectedColor = c;
+  document.querySelectorAll('.color-swatch').forEach(s => s.classList.toggle('selected', s.style.background === c || s.style.backgroundColor === c));
+}
+
+function savePlaylist() {
+  const name = document.getElementById('plName').value.trim();
+  if (!name) { showToast('⚠ Name eingeben'); return; }
+
+  if (state.editingPlaylistId) {
+    const pl = getPlaylist(state.editingPlaylistId);
+    if (pl) { pl.name = name; pl.desc = document.getElementById('plDesc').value.trim(); pl.color = selectedColor; pl.emoji = document.getElementById('plEmoji').value.trim() || '🎬'; }
+    showToast('✓ Playlist aktualisiert');
+  } else {
+    state.playlists.push({ id: uid(), name, desc: document.getElementById('plDesc').value.trim(), color: selectedColor, emoji: document.getElementById('plEmoji').value.trim() || '🎬', createdAt: Date.now() });
+    showToast(`✓ Playlist „${name}" erstellt`);
+  }
+
+  save();
+  closeModal('createPlaylistModal');
+  state.editingPlaylistId = null;
+  renderAll();
+}
+
+// ══════════════════════════════════════════
+// ADD TO PLAYLIST (from player)
+// ══════════════════════════════════════════
+function addCurrentToPlaylist() {
+  state.addToPlaylistVideoId = state.currentVideoId;
+  openAddToPlaylist(state.currentVideoId);
+}
+
+function openAddToPlaylist(vid) {
+  state.addToPlaylistVideoId = vid;
+  const v = getVideo(vid);
+  const list = document.getElementById('addToPlaylistList');
+  list.innerHTML = state.playlists.map(pl => {
+    const inIt = v?.playlistId === pl.id;
+    return `<div style="display:flex;align-items:center;gap:10px;padding:10px 12px;border-radius:8px;cursor:pointer;background:${inIt?'var(--surface3)':'var(--surface2)'};border:1px solid var(--border)" onclick="toggleVideoPlaylist('${pl.id}')">
+      <div style="width:32px;height:32px;border-radius:6px;background:${pl.color};display:flex;align-items:center;justify-content:center;font-size:16px">${pl.emoji||'🎬'}</div>
+      <div style="flex:1">
+        <div style="font-size:13px;font-weight:600">${escHtml(pl.name)}</div>
+        <div style="font-size:11px;color:var(--text3)">${playlistVideos(pl.id).length} Videos</div>
+      </div>
+      <div style="font-size:18px;color:${inIt?'var(--accent)':'var(--text3)'}">${inIt?'✓':'+'}</div>
+    </div>`;
+  }).join('') || '<div style="color:var(--text3);font-size:13px;padding:12px">Keine Playlists vorhanden. Erstelle zuerst eine.</div>';
+  openModal('addToPlaylistModal');
+}
+
+function toggleVideoPlaylist(plId) {
+  const v = getVideo(state.addToPlaylistVideoId);
+  if (!v) return;
+  v.playlistId = (v.playlistId === plId) ? null : plId;
+  save();
+  openAddToPlaylist(v.id); // re-render
+  renderAll();
+}
+
+// ══════════════════════════════════════════
+// CONTEXT MENU
+// ══════════════════════════════════════════
+function openCtx(e, vid) {
+  e.preventDefault();
+  state.ctxVideoId = vid;
+  const menu = document.getElementById('ctxMenu');
+  menu.classList.add('open');
+  menu.style.left = Math.min(e.clientX, window.innerWidth-200) + 'px';
+  menu.style.top = Math.min(e.clientY, window.innerHeight-160) + 'px';
+}
+
+function ctxAction(action) {
+  const v = getVideo(state.ctxVideoId);
+  if (!v) return;
+  if (action === 'play') playVideo(v.id);
+  if (action === 'addToPlaylist') openAddToPlaylist(v.id);
+  if (action === 'openDM') window.open(dmUrl(v.dmId), '_blank');
+  if (action === 'delete') {
+    if (confirm(`„${v.title}" löschen?`)) {
+      state.videos = state.videos.filter(x => x.id !== v.id);
+      if (state.currentVideoId === v.id) state.currentVideoId = null;
+      save(); renderAll(); showToast('Video gelöscht');
+    }
+  }
+  document.getElementById('ctxMenu').classList.remove('open');
+}
+
+document.addEventListener('click', () => document.getElementById('ctxMenu').classList.remove('open'));
+
+// ══════════════════════════════════════════
+// NAV PLAYLISTS
+// ══════════════════════════════════════════
+function renderNav() {
+  document.getElementById('navPlaylists').innerHTML = state.playlists.map(pl => `
+    <div class="playlist-nav-item ${state.currentPlaylistId===pl.id&&state.currentView==='playlist'?'active':''}" data-id="${pl.id}" onclick="showView('playlist','${pl.id}')">
+      <div class="playlist-dot" style="background:${pl.color}"></div>
+      ${pl.emoji||''} ${escHtml(pl.name)}
+      <span class="nav-count">${playlistVideos(pl.id).length}</span>
+    </div>`).join('');
+}
+
+// ══════════════════════════════════════════
+// RENDER ALL
+// ══════════════════════════════════════════
+function renderAll() {
+  renderNav();
+  const v = state.currentView;
+  if (v === 'home') renderHome();
+  if (v === 'browse') renderBrowse();
+  if (v === 'playlist') renderPlaylistDetail();
+  if (v === 'player') renderQueue();
+}
+
+// ══════════════════════════════════════════
+// PRELOAD DEMO DATA (Der kleine Prinz S1)
+// ══════════════════════════════════════════
+function loadDemoData() {
+  if (state.playlists.length > 0 || state.videos.length > 0) return;
+
+  const pl = { id: uid(), name: 'Der kleine Prinz – Staffel 1', desc: 'Deutsch · 2011', color: '#f59e0b', emoji: '🌟', createdAt: Date.now() };
+  state.playlists.push(pl);
+
+  const demoEps = [
+    { id: 'x8e4wxu', ep: 1, title: 'Der Planet des Feuervogels (1)', desc: 'Planet B 311' },
+    { id: 'x8e4wxn', ep: 2, title: 'Der Planet des Feuervogels (2)', desc: 'Planet B 311' },
+    { id: 'x8eewkg', ep: 3, title: 'Der Planet der Zeit (1)', desc: 'Planet B 546' },
+    { id: 'x8eitz7', ep: 4, title: 'Der Planet der Zeit (2)', desc: 'Planet B 546' },
+  ];
+
+  demoEps.forEach(e => state.videos.push({ id: uid(), dmId: e.id, title: e.title, desc: e.desc, ep: e.ep, playlistId: pl.id, addedAt: Date.now() - (1000 - e.ep * 100) }));
+
+  save();
+}
+
+// ══════════════════════════════════════════
+// INIT
+// ══════════════════════════════════════════
+load();
+loadDemoData();
+renderColorPicker(null);
+renderNav();
+showView('home');
+</script>
+
+</body>
+</html>
